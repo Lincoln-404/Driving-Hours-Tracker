@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driving Hours Tracker</title>
+<style>
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(135deg, #f0f3f6, #e8ecf1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  .container {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    padding: 2rem;
+    width: 90%;
+    max-width: 550px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  h2 {
+    margin: 0.3rem 0;
+    color: #2c3e50;
+    transition: transform 0.3s ease;
+  }
+  .progress-container {
+    width: 100%;
+    background: #ecf0f1;
+    border-radius: 10px;
+    height: 20px;
+    margin: 1rem 0;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ff4b1f, #ff9068);
+    width: 0%;
+    transition: width 0.5s ease, background 0.5s ease;
+  }
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 1rem;
+  }
+  .stats div {
+    text-align: center;
+    flex: 1;
+  }
+  p {
+    margin: 0.4rem 0;
+  }
+  input, button {
+    padding: 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+  }
+  input[type="number"] {
+    width: 70px;
+  }
+  button {
+    cursor: pointer;
+    background: #3498db;
+    color: white;
+    border: none;
+    transition: background 0.3s ease, transform 0.1s ease;
+  }
+  button:hover {
+    background: #2980b9;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+  .inputs {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 1rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .celebration {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+    color: #2ecc71;
+    background: rgba(255,255,255,0.9);
+    animation: fadeOut 2s forwards;
+  }
+  @keyframes fadeOut {
+    0% {opacity: 1;}
+    100% {opacity: 0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="celebration" id="celebration">🎉 You did it! 120 hours reached! 🎉</div>
+
+  <div class="stats">
+    <div><h2 id="perDay">0.00 h/day</h2></div>
+    <div><h2 id="perWeek">0.00 h/week</h2></div>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div style="width: 100%; text-align: center; margin-bottom: 1rem;">
+    <p>Target Date: <span id="targetDisplay">—</span></p>
+    <p>Weeks/Days left: <span id="timeLeft">—</span></p>
+    <p>Remaining: <span id="remaining">—</span></p>
+  </div>
+
+  <div class="inputs">
+    <div style="flex: 1; text-align:center;">
+      <input type="number" id="hours" placeholder="hrs" min="0">
+      <input type="number" id="minutes" placeholder="min" min="0" max="59">
+      <button id="addHours">Add hr:min to total</button>
+    </div>
+    <div style="flex: 1; text-align:center;">
+      <input type="date" id="targetDate">
+      <button id="setDate">Set date input</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const totalTarget = 120;
+  let totalHours = parseFloat(localStorage.getItem('totalHours')) || 0;
+  let targetDate = localStorage.getItem('targetDate') ? new Date(localStorage.getItem('targetDate')) : null;
+
+  const perDayEl = document.getElementById('perDay');
+  const perWeekEl = document.getElementById('perWeek');
+  const remainingEl = document.getElementById('remaining');
+  const progressBar = document.getElementById('progressBar');
+  const targetDisplay = document.getElementById('targetDisplay');
+  const timeLeftEl = document.getElementById('timeLeft');
+  const celebration = document.getElementById('celebration');
+
+  const addBtn = document.getElementById('addHours');
+  const dateBtn = document.getElementById('setDate');
+
+  function formatHoursAndMinutes(hoursDecimal) {
+    const h = Math.floor(hoursDecimal);
+    const m = Math.round((hoursDecimal - h) * 60);
+    return `${h} hrs ${m} min`;
+  }
+
+  function triggerCelebration() {
+    celebration.style.display = "flex";
+    celebration.style.animation = "none";
+    celebration.offsetHeight; // force reflow
+    celebration.style.animation = "fadeOut 2.5s forwards";
+    const confettiCount = 40;
+    for (let i = 0; i < confettiCount; i++) {
+      const conf = document.createElement("div");
+      conf.style.position = "absolute";
+      conf.style.width = "8px";
+      conf.style.height = "8px";
+      conf.style.background = `hsl(${Math.random() * 360}, 70%, 60%)`;
+      conf.style.left = Math.random() * 100 + "%";
+      conf.style.top = "-10px";
+      conf.style.borderRadius = "50%";
+      conf.style.opacity = 0.8;
+      conf.style.transition = "transform 2s ease, opacity 2s ease";
+      document.body.appendChild(conf);
+      setTimeout(() => {
+        conf.style.transform = `translateY(${window.innerHeight}px) rotate(${Math.random() * 360}deg)`;
+        conf.style.opacity = 0;
+      }, 50);
+      setTimeout(() => conf.remove(), 2500);
+    }
+  }
+
+  function updateDisplay() {
+    const remaining = Math.max(totalTarget - totalHours, 0);
+
+    if (!targetDate) {
+      perDayEl.textContent = "—";
+      perWeekEl.textContent = "—";
+      remainingEl.textContent = `${formatHoursAndMinutes(remaining)} remaining`;
+      progressBar.style.width = `${(totalHours / totalTarget) * 100}%`;
+      return;
+    }
+
+    const today = new Date();
+    const diffTime = targetDate - today;
+    const daysLeft = Math.max(Math.ceil(diffTime / (1000 * 60 * 60 * 24)), 0);
+    const weeksLeft = daysLeft / 7;
+
+    const perDay = daysLeft > 0 ? remaining / daysLeft : 0;
+    const perWeek = weeksLeft > 0 ? remaining / weeksLeft : 0;
+
+    // Update UI
+    perDayEl.textContent = `${perDay.toFixed(2)} h/day`;
+    perWeekEl.textContent = `${perWeek.toFixed(2)} h/week`;
+    remainingEl.textContent = `${formatHoursAndMinutes(remaining)} remaining`;
+
+    // Update progress bar color
+    const pct = Math.min((totalHours / totalTarget) * 100, 100);
+    progressBar.style.width = `${pct}%`;
+    if (pct < 50) progressBar.style.background = "linear-gradient(90deg, #ff4b1f, #ff9068)";
+    else if (pct < 90) progressBar.style.background = "linear-gradient(90deg, #f39c12, #f1c40f)";
+    else progressBar.style.background = "linear-gradient(90deg, #2ecc71, #27ae60)";
+
+    const weeks = Math.floor(daysLeft / 7);
+    const days = daysLeft % 7;
+    timeLeftEl.textContent = `${weeks}w ${days}d left`;
+    targetDisplay.textContent = targetDate.toLocaleDateString();
+
+    if (remaining <= 0) {
+      triggerCelebration();
+    }
+  }
+
+  addBtn.addEventListener('click', () => {
+    const hrs = parseFloat(document.getElementById('hours').value) || 0;
+    const mins = parseFloat(document.getElementById('minutes').value) || 0;
+    totalHours += hrs + (mins / 60);
+    localStorage.setItem('totalHours', totalHours);
+    document.getElementById('hours').value = '';
+    document.getElementById('minutes').value = '';
+    updateDisplay();
+  });
+
+  dateBtn.addEventListener('click', () => {
+    const newDate = document.getElementById('targetDate').value;
+    if (newDate) {
+      targetDate = new Date(newDate);
+      localStorage.setItem('targetDate', newDate);
+      updateDisplay();
+    }
+  });
+
+  // Initialize
+  updateDisplay();
+</script>
+
+</body>
+</html>
